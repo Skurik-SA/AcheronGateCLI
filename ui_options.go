@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
-	"errors"
-	"os"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -169,6 +169,23 @@ func (m *gateUI) changeDirectory(path string) tea.Cmd {
 	return nil
 }
 
+func (m *gateUI) transferClipboard(action string) tea.Cmd {
+	var message string
+	switch action {
+	case "put":
+		message = "Отправляю текст…"
+	case "get":
+		message = "Получаю текст…"
+	default:
+		m.note = "Команды буфера · /clip put и /clip get"
+		return nil
+	}
+	return m.start(message, func(ctx context.Context) uiResult {
+		out, err := runUITransfer(ctx, m.client.clipCommand(), action)
+		return uiResult{note: out, err: err}
+	})
+}
+
 func (m *gateUI) menuLines() []string {
 	switch m.mode {
 	case uiSettings:
@@ -186,6 +203,7 @@ func (m *gateUI) menuLines() []string {
 			uiKey("s / r", "Поиск / обновление"),
 			uiKey("d", "Удалить выбранный файл после подтверждения"),
 			uiKey("g", "Изменить сервер или папку скачивания"),
+			uiKey("/clip put, /clip get", "Передать текст через буфер обмена"),
 			uiKey("/", "Ввести команду"),
 			uiKey("Ctrl+C / q", "Отменить операцию / выйти"),
 		}

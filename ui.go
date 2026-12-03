@@ -278,6 +278,8 @@ func (m *gateUI) submit(line string) tea.Cmd {
 		return m.load("", "")
 	case "/get":
 		return m.download()
+	case "/clip":
+		return m.transferClipboard(argument)
 	case "/rm":
 		return m.askRemove()
 	case "/server":
@@ -509,7 +511,7 @@ func (m *gateUI) footer(width int) []string {
 		command = uiCommand.Render(uiPad(" "+uiClean(note), width))
 		return []string{"", command, uiAccent.Render(shortcuts)}
 	case m.input.Focused():
-		note = "/put   /find   /get   /rm   /ls   /settings   /help"
+		note = "/put   /find   /get   /rm   /clip   /ls   /settings   /help"
 		command = " " + m.input.View()
 		shortcuts = uiKey("Enter", "выполнить") + "   " + uiKey("Esc", "закрыть")
 	}

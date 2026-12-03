@@ -114,7 +114,7 @@ func newRoot(c *client) *cobra.Command {
 			return err
 		},
 	}, c.loginCommand(), c.logoutCommand(), c.listCommand(), c.putCommand(), c.getCommand())
-	root.AddCommand(c.removeCommand(), c.uiCommand())
+	root.AddCommand(c.removeCommand(), c.uiCommand(), c.clipCommand())
 	describeCommands(root)
 
 	return root

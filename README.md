@@ -2,9 +2,32 @@
 
 `agate` переносит файлы между устройствами через API AcheronGate. Команды `put` и `get` загружают и скачивают файлы, а `agate ui` открывает интерактивный список.
 
-## Установка из GitHub Releases
+## Быстрая установка
 
-На странице репозитория открой **Releases → Assets** и выбери файл для своего устройства. Готовая сборка запускается без установки Go.
+Установщик скачивает подходящий бинарник из последнего [публичного релиза](https://github.com/Skurik-SA/AcheronGateCLI/releases/latest). Для запуска `agate` достаточно установленного файла.
+
+### macOS и Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Skurik-SA/AcheronGateCLI/main/install.sh | sh
+```
+
+Установщик кладёт `agate` в `/usr/local/bin`. Если у тебя нет `sudo`, используй ту же команду с `sh -s -- --user` после `|`. Бинарник попадёт в `~/.local/bin`. Его можно сразу запустить через `~/.local/bin/agate --help`.
+
+### Windows
+
+Выполни в PowerShell:
+
+```powershell
+& ([ScriptBlock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/Skurik-SA/AcheronGateCLI/main/install.ps1')))
+```
+
+Установщик кладёт `agate.exe` в `%LOCALAPPDATA%\Programs\Agate` и добавляет эту папку в пользовательский `PATH`. Проверь установку командой `agate --help`.
+
+<details>
+<summary>Ручная установка из GitHub Releases</summary>
+
+Открой **Releases → Assets** и скачай файл для своего устройства. Для приватного репозитория зайди в GitHub с аккаунтом, у которого есть доступ.
 
 | Устройство | Файл |
 | --- | --- |
@@ -43,6 +66,8 @@ if ($agateDir -notin ($agateUserPath -split ";")) {
 
 Открой новый PowerShell и проверь командой `agate --help`. Если используешь Windows Terminal, перезапусти окно целиком, чтобы оно подхватило новый `PATH`.
 
+</details>
+
 ## Первый запуск
 
 Для удалённого подключения укажи реальный HTTPS-адрес своего API через `agate setup`. В примере ниже замени `agate.example.com` на свой домен и `ТВОЙ_ЛОГИН` на логин AcheronGate.
@@ -60,7 +85,48 @@ agate ui
 
 ## Обновление
 
-Закрой `agate ui`, скачай новый бинарник для своего устройства и замени установленный файл по тому же пути. На macOS и Linux повтори `install` из инструкции выше. На Windows скопируй новый `agate.exe` в `%LOCALAPPDATA%\Programs\Agate`. Адрес сервера, папка скачивания и сохранённая сессия хранятся отдельно.
+Закрой `agate ui` и повтори команду быстрой установки. При ручной установке скачай новый бинарник и замени установленный файл в той же папке. Адрес сервера, папка скачивания и сохранённая сессия хранятся отдельно.
+
+## Удаление
+
+Сначала закрой `agate ui` и выполни `agate logout`, чтобы отозвать сессию и удалить токен с устройства. При недоступном сервере `agate logout --local` удалит локальный токен. Если сохранял вход для нескольких серверов, повтори выход с `--server` для каждого адреса.
+
+### macOS и Linux
+
+Для обычной установки:
+
+```sh
+sudo rm -f /usr/local/bin/agate
+```
+
+Для установки с `--user` используй `rm -f ~/.local/bin/agate`. Если запускал файл из папки загрузок, удали его оттуда.
+
+### Windows
+
+В PowerShell удали бинарник и запись папки Agate из пользовательского `PATH`:
+
+```powershell
+$agateDir = "$env:LOCALAPPDATA\Programs\Agate"
+$agateExe = Join-Path $agateDir 'agate.exe'
+if (Test-Path -LiteralPath $agateExe) {
+    Remove-Item -LiteralPath $agateExe -ErrorAction Stop
+}
+$agateUserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($agateDir -in ($agateUserPath -split ';')) {
+    $agateUserPath = ($agateUserPath -split ';' | Where-Object { $_ -ne $agateDir }) -join ';'
+    [Environment]::SetEnvironmentVariable('Path', $agateUserPath, 'User')
+}
+```
+
+Перезапусти терминал, чтобы он прочитал обновлённый `PATH`.
+
+### Очистка настроек
+
+Если хочешь удалить также сохранённый адрес и папку скачивания, удали каталог настроек `AcheronGateCLI`:
+
+- macOS — `~/Library/Application Support/AcheronGateCLI`.
+- Linux — `~/.config/AcheronGateCLI` или `$XDG_CONFIG_HOME/AcheronGateCLI`, если задан `XDG_CONFIG_HOME`.
+- Windows — `%APPDATA%\AcheronGateCLI`.
 
 ## Сборка из исходников
 
@@ -86,4 +152,4 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o dist/agate-windows
 CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -o dist/agate-windows-arm64.exe .
 ```
 
-На GitHub открой **Releases → Draft a new release**, создай тег версии, например `v0.1.0`, и прикрепи шесть файлов из `dist`. После публикации они появятся в **Assets**. [Инструкция GitHub по выпуску релизов](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository?tool=webui#creating-a-release)
+На GitHub открой **Releases → Draft a new release**, создай тег версии, например `v0.1.0`, и прикрепи шесть файлов из `dist`. Для быстрой установки опубликуй выпуск как обычный релиз. Установщики берут файлы из `releases/latest/download` по именам в таблице. [Инструкция GitHub по выпуску релизов](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository?tool=webui#creating-a-release)
